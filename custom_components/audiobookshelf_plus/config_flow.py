@@ -20,6 +20,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -254,6 +255,14 @@ class AudiobookshelfOptionsFlow(OptionsFlowWithReload):
             except AudiobookshelfRestError as err:
                 _LOGGER.error("Could not manage Audiobookshelf API keys: %s", err)
                 errors["base"] = "key_failed"
+            except ConfigEntryAuthFailed as err:
+                # A 401 or 403 on the main key. Here it is almost always a 403:
+                # Audiobookshelf only lets the root account mint a key for root,
+                # so a non-root admin key is refused for that one user. Show it
+                # on the form; a key that really was revoked is caught by the
+                # next poll, which starts reauthentication.
+                _LOGGER.error("Audiobookshelf refused to create an API key: %s", err)
+                errors["base"] = "key_refused"
             else:
                 if not self._linked:
                     return self.async_create_entry(data={CONF_LINKED_USERS: {}})

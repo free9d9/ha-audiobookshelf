@@ -10,6 +10,7 @@ from aiohttp import ClientError
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from custom_components.audiobookshelf_plus.api import AudiobookshelfRestError
 from custom_components.audiobookshelf_plus.const import CONF_LINKED_USERS, DOMAIN
@@ -312,6 +313,22 @@ async def test_options_flow_mint_failure_shows_error(hass, init_integration, moc
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "key_failed"}
+
+
+async def test_options_flow_mint_refused_shows_error(hass, init_integration, mock_rest):
+    """A 403 from minting is a form error, not an unhandled traceback.
+
+    Audiobookshelf answers 403 when a non-root admin key asks for a key for the
+    root user. The REST wrapper raises ConfigEntryAuthFailed for any 401 or 403
+    on the main key, which used to escape the options flow as a 500.
+    """
+    mock_rest.async_create_api_key.side_effect = ConfigEntryAuthFailed("rejected")
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LINKED_USERS: ["u1"]}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "key_refused"}
 
 
 async def test_options_flow_mint_returns_no_key(hass, init_integration, mock_rest):
