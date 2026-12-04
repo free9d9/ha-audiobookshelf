@@ -123,6 +123,10 @@ key you already gave it mints one Audiobookshelf API key per person - **no passw
 collected** - and revokes them again when you unlink. Playback then acts as that person,
 and their progress syncs correctly.
 
+Audiobookshelf only lets the **root** account create a key for root. If the integration's
+key belongs to another admin (a dedicated service account, say), every user except root
+can be linked; to link root too, configure the integration with a key that belongs to root.
+
 Each linked user can optionally be mapped to a Home Assistant account. Home Assistant puts
 the invoking user's id on a service call's context, so with a mapping, a dashboard button
 resumes *your* book without naming you. Automations run without a user context, so pass
