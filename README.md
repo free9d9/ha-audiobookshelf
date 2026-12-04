@@ -574,11 +574,11 @@ where Audiobookshelf's API documentation disagrees with the server.
 ### Quality scale
 
 Tracked in [`quality_scale.yaml`](custom_components/audiobookshelf_plus/quality_scale.yaml):
-**48 rules done, 5 exempt, 1 outstanding.**
+**49 rules done, 5 exempt, none outstanding.**
 
 | Tier | Status |
 | --- | --- |
-| Bronze | Complete except `brands` (icon PR pending) |
+| Bronze | Complete. `brands`: the icon ships in the integration's own `brand/` folder |
 | Silver | Complete - 100% coverage, reauth, graceful unavailability |
 | Gold | Complete - diagnostics, devices, repairs, reconfigure, translations. `discovery` is *exempt*: Audiobookshelf advertises nothing over mDNS |
 | Platinum | `async-dependency` and `inject-websession` done. `strict-typing` done: our own code passes `mypy --strict`, and `aioaudiobookshelf-plus` ships a `py.typed` marker |
