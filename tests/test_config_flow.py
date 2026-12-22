@@ -10,6 +10,7 @@ from aiohttp import ClientError
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_API_KEY, CONF_URL
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from custom_components.audiobookshelf_plus.api import AudiobookshelfRestError
 from custom_components.audiobookshelf_plus.const import CONF_LINKED_USERS, DOMAIN
@@ -277,8 +278,11 @@ async def test_options_flow_unlink_revokes_key(hass, init_integration, mock_rest
     mock_rest.async_delete_api_key.assert_awaited_once_with("key-1")
 
 
+@pytest.mark.parametrize(
+    "error", [AudiobookshelfRestError("gone"), ConfigEntryAuthFailed("rejected")]
+)
 async def test_options_flow_revoke_failure_is_not_fatal(
-    hass, init_integration, mock_rest
+    hass, init_integration, mock_rest, error
 ):
     """A key we cannot revoke is logged, not raised -- the user still gets unlinked."""
     hass.config_entries.async_update_entry(
@@ -294,7 +298,7 @@ async def test_options_flow_revoke_failure_is_not_fatal(
             }
         },
     )
-    mock_rest.async_delete_api_key.side_effect = AudiobookshelfRestError("gone")
+    mock_rest.async_delete_api_key.side_effect = error
 
     result = await hass.config_entries.options.async_init(init_integration.entry_id)
     result = await hass.config_entries.options.async_configure(
@@ -312,6 +316,42 @@ async def test_options_flow_mint_failure_shows_error(hass, init_integration, moc
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "key_failed"}
+
+
+async def test_options_flow_mint_refused_shows_error(hass, init_integration, mock_rest):
+    """A 403 from minting is a form error, not an unhandled traceback.
+
+    Audiobookshelf answers 403 when a non-root admin key asks for a key for the
+    root user. The REST wrapper raises ConfigEntryAuthFailed for any 401 or 403
+    on the main key, which used to escape the options flow as a 500.
+    """
+    mock_rest.async_create_api_key.side_effect = ConfigEntryAuthFailed("rejected")
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LINKED_USERS: ["u1"]}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "key_refused"}
+
+
+@pytest.mark.parametrize(
+    "error", [AudiobookshelfRestError("boom"), ConfigEntryAuthFailed("rejected")]
+)
+async def test_options_flow_failed_link_revokes_new_keys(
+    hass, init_integration, mock_rest, error
+):
+    """When the second user is refused, the first one's new key is not left behind."""
+    mock_rest.async_create_api_key.side_effect = [
+        {"id": "key-new", "api_key": "secret"},
+        error,
+    ]
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_LINKED_USERS: ["u1", "u2"]}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"]
+    mock_rest.async_delete_api_key.assert_awaited_once_with("key-new")
 
 
 async def test_options_flow_mint_returns_no_key(hass, init_integration, mock_rest):

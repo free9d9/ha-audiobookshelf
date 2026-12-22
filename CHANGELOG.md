@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Linking the root user with another admin's key now says why it fails.**
+  Audiobookshelf only lets the root account create a key for root. That refusal
+  escaped the Configure form as an unknown error; it is now shown on the form,
+  and the README explains which key to use.
+- **A failed link no longer leaves keys behind.** When one user was refused, keys
+  already created for the others in the same step stayed active on the server.
+  They are now revoked.
+
 ## [0.13.5]
 
 ### Changed

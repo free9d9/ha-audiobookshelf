@@ -121,7 +121,8 @@
       }
     },
     "error": {
-      "key_failed": "Could not create an API key. The configured key must belong to an Audiobookshelf admin."
+      "key_failed": "Could not create an API key. The configured key must belong to an Audiobookshelf admin.",
+      "key_refused": "Audiobookshelf refused to create an API key. The configured key must belong to an admin, and only a key that belongs to the root account can link the root user."
     }
   },
   "services": {
