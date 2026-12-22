@@ -329,37 +329,53 @@ class AudiobookshelfOptionsFlow(OptionsFlowWithReload):
         coordinator = self.config_entry.runtime_data
         admin: AudiobookshelfRest = coordinator.rest
         linked: dict[str, Any] = {}
+        new_users: list[dict[str, Any]] = []
 
-        for abs_id in chosen:
-            if abs_id in existing:
-                linked[abs_id] = existing[abs_id]
-                continue
-            minted = await admin.async_create_api_key(
-                abs_id, f"Home Assistant ({names.get(abs_id, abs_id)})"
-            )
-            if not minted.get("api_key"):
-                raise AudiobookshelfRestError(
-                    f"Audiobookshelf returned no key for {names.get(abs_id)}"
+        try:
+            for abs_id in chosen:
+                if abs_id in existing:
+                    linked[abs_id] = existing[abs_id]
+                    continue
+                minted = await admin.async_create_api_key(
+                    abs_id, f"Home Assistant ({names.get(abs_id, abs_id)})"
                 )
-            linked[abs_id] = {
-                "username": names.get(abs_id, abs_id),
-                "api_key": minted["api_key"],
-                "key_id": minted["id"],
-                "ha_user_id": None,
-            }
+                if not minted.get("api_key"):
+                    raise AudiobookshelfRestError(
+                        f"Audiobookshelf returned no key for {names.get(abs_id)}"
+                    )
+                linked[abs_id] = {
+                    "username": names.get(abs_id, abs_id),
+                    "api_key": minted["api_key"],
+                    "key_id": minted["id"],
+                    "ha_user_id": None,
+                }
+                new_users.append(linked[abs_id])
+        except (AudiobookshelfRestError, ConfigEntryAuthFailed):
+            # Nothing from this attempt is saved, so a key already minted for
+            # another user would stay live on the server with nobody tracking it.
+            for user in new_users:
+                await self._async_revoke_key(admin, user)
+            raise
 
         # Revoke what we minted for anyone who was just unlinked.
         for abs_id, user in existing.items():
             if abs_id not in chosen and user.get("key_id"):
-                try:
-                    await admin.async_delete_api_key(user["key_id"])
-                except AudiobookshelfRestError as err:
-                    _LOGGER.warning(
-                        "Could not revoke the Audiobookshelf key for %s: %s",
-                        user.get("username"),
-                        err,
-                    )
+                await self._async_revoke_key(admin, user)
         return linked
+
+    @staticmethod
+    async def _async_revoke_key(
+        admin: AudiobookshelfRest, user: dict[str, Any]
+    ) -> None:
+        """Revoke one minted key. A failure is logged, never raised."""
+        try:
+            await admin.async_delete_api_key(user["key_id"])
+        except (AudiobookshelfRestError, ConfigEntryAuthFailed) as err:
+            _LOGGER.warning(
+                "Could not revoke the Audiobookshelf key for %s: %s",
+                user.get("username"),
+                err,
+            )
 
 
 class CannotConnect(Exception):
