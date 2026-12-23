@@ -29,7 +29,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import AudiobookshelfRest, AudiobookshelfRestError
+from .api import AudiobookshelfRest, AudiobookshelfRestError, describe_error
 from .const import (
     DOMAIN,
     EVENT_PLAYBACK_STARTED,
@@ -274,7 +274,9 @@ class AudiobookshelfCoordinator(DataUpdateCoordinator[AudiobookshelfData]):
         except (LoginError, TokenIsMissingError) as err:
             raise ConfigEntryAuthFailed("Audiobookshelf rejected the API key") from err
         except (ClientError, TimeoutError) as err:
-            raise UpdateFailed(f"Cannot reach Audiobookshelf: {err}") from err
+            raise UpdateFailed(
+                f"Cannot reach Audiobookshelf: {describe_error(err)}"
+            ) from err
 
         self._async_check_key_expiry()
         await self._async_check_timezone()
@@ -811,7 +813,9 @@ class AudiobookshelfCoordinator(DataUpdateCoordinator[AudiobookshelfData]):
                         self._entry_for(item) for item in page.results[:RECENT_LIMIT]
                     ]
         except (ClientError, TimeoutError) as err:
-            raise UpdateFailed(f"Cannot reach Audiobookshelf: {err}") from err
+            raise UpdateFailed(
+                f"Cannot reach Audiobookshelf: {describe_error(err)}"
+            ) from err
         return []
 
     def _entry_for(self, item: Any) -> dict[str, Any]:

@@ -273,3 +273,10 @@ async def test_authorize(hass, aioclient_mock) -> None:
 async def test_authorize_unexpected_shape(hass, aioclient_mock) -> None:
     aioclient_mock.post(f"{URL}/api/authorize", json=[])
     assert await _rest(hass).async_authorize() == {}
+
+
+async def test_timeout_is_named_in_the_error(hass, aioclient_mock) -> None:
+    """A bare TimeoutError has no text, which left the log line blank."""
+    aioclient_mock.get(f"{URL}/api/users", exc=TimeoutError)
+    with pytest.raises(AudiobookshelfRestError, match="failed: TimeoutError$"):
+        await _rest(hass).async_get_users()
