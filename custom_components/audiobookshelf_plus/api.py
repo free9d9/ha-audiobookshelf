@@ -28,6 +28,15 @@ class AudiobookshelfRestError(Exception):
     """A REST call failed."""
 
 
+def describe_error(err: Exception) -> str:
+    """Say what went wrong, even for an exception with no text.
+
+    A bare ``TimeoutError`` is what aiohttp raises when the total timeout runs
+    out, and it prints as an empty string.
+    """
+    return str(err) or type(err).__name__
+
+
 class AudiobookshelfRest:
     """Thin authenticated wrapper over the raw Audiobookshelf REST API.
 
@@ -85,7 +94,9 @@ class AudiobookshelfRest:
                 except ValueError:
                     return body
         except (ClientError, TimeoutError) as err:
-            raise AudiobookshelfRestError(f"{method} {path} failed: {err}") from err
+            raise AudiobookshelfRestError(
+                f"{method} {path} failed: {describe_error(err)}"
+            ) from err
 
     async def async_get_me(self) -> dict[str, Any]:
         """Return the user behind the API key.

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A timeout now says so in the log.** When Audiobookshelf took too long to answer,
+  the error ended in "failed:" with nothing after it.
+
 ## [0.13.6]
 
 ### Changed
