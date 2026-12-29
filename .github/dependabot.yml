@@ -13,7 +13,7 @@ updates:
       interval: monthly
     commit-message:
       prefix: "deps"
-    # pytest-homeassistant-custom-component pins the Home Assistant release this
-    # integration targets. Bumping it is a deliberate act, not a chore.
+    # pytest-homeassistant pins the Home Assistant release this integration
+    # targets. Bumping it is a deliberate act, not a chore.
     ignore:
-      - dependency-name: pytest-homeassistant-custom-component
+      - dependency-name: pytest-homeassistant
